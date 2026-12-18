@@ -46,9 +46,17 @@ const guide = [
   'In light, double the light goods you pick up. In shade, double the shade goods instead.',
   'Convert every light and shade pair in the store into 1 point each in light or 2 each in shade.',
 ]
-const instructions = `<p><b>Collect light and shade, then step off at Deliver to score.</b> Each turn you can board a rider at the sun, step one off to collect its stock and take its action, or wait.</p>
-<p>Riders move clockwise. The sun moves the opposite way. Growth happens after the sun moves, so the small pips inside the rim show what each position will actually grow this turn. Lit positions grow one ${piece(1, 23)} light good and shaded ones grow one ${piece(3, 23)} shade good, or two in overlapping shadows. Each holds three goods at most.</p>
-<p>Clouds stop growth. At Noon, the sun burns all goods where it arrives, even on cloudy turns. The red Noon mark shows its next stop. A faded rider can collect goods but its action is inactive. Goods left in the store score nothing.</p>`
+const instructions = `<h3>Collect light and shade</h3>
+<p>Step off at Deliver with matching pairs to score. Each turn, board a rider at the sun, step off to collect a station’s goods and use its action, or wait.</p>
+<p>Riders travel clockwise while the sun moves the other way. A faded rider can still collect goods, but its station action is inactive.</p>
+<h3>Read the forecast</h3>
+<p>Growth happens after the sun moves. The small symbols inside the rim show what each station will grow this turn.</p>
+<div class="weights"><span>${piece(1)} Light · 1</span><span>${piece(3)} Shade · 1 or 2</span></div>
+<p>Overlapping shadows produce two shade goods. Each station holds at most three goods.</p>
+<h3>Clouds and Noon</h3>
+<p>The cloud numbers mark turns with no growth. At Noon, the sun burns all goods at its next stop, even on cloudy turns. Look for the red triangle.</p>
+<h3>Before the last turn</h3>
+<p>Deliver your pairs in time. Goods left in the store score nothing.</p>`
 const R = 243
 let rider = -1,
   boarding = -1,
@@ -152,9 +160,11 @@ function render(event?: Event, peek?: State) {
     const body =
       (selected || occupied || sun ? sprite(selected ? 'ring-selected' : 'ring-target', 90) : '') +
       mark(word, 72, 0, -5, shaded ? '-shade' : sun ? '-active' : '') +
-      sprite('tray', 69, 0, 26, 26) +
+      `<rect x="-32" y="15" width="64" height="23" rx="11.5" class="tray"/>` +
       each(C.STOCK_CAP, (j) =>
-        j < g.light + g.shade ? sprite(j < g.light ? 'sun' : 'moon', 20, (j - 1) * 18, 26) : '',
+        j < g.light + g.shade
+          ? sprite(j < g.light ? 'sun' : 'moon', 21, (j - 1) * 19, 26.5)
+          : `<circle class="slot" cx="${(j - 1) * 19}" cy="26.5" r="5.6"/>`,
       ) +
       (noon ? group(radial(angle + (occupied ? 46 : 0), 54), sprite('noon', 34)) : '') +
       growthPips(ahead[i], i)
@@ -191,14 +201,14 @@ function render(event?: Event, peek?: State) {
     })
     .join('')
   const below =
-    `<span class="row">${icon('cloud')} Clouds</span>` +
+    `<span class="row">${icon('cloud', 20)} Clouds</span>` +
     s.clouds
       .map(
         (c) => `<span class="cloud ${c < s.turn ? 'past' : c === s.turn ? 'now' : ''}">${c}</span>`,
       )
       .join('') +
     '<span class="row">' +
-    picture('noon', 23) +
+    picture('noon', 18) +
     'Noon</span>'
   const orbit = s.sun * 30
   const ridersAtSun = s.riders.filter((p) => p === s.sun).length
@@ -301,7 +311,7 @@ function controls(s: State) {
   const hand = s.riders
     .map((p, i) =>
       p === null
-        ? `<button data-key="board-${i}" aria-label="Board rider ${i + 1}" class="rider">${picture('rider-' + (i + 1), 49)}</button>`
+        ? `<button data-key="board-${i}" aria-label="Board rider ${i + 1}" class="rider">${picture('rider-' + (i + 1), 46)}</button>`
         : '',
     )
     .join('')
@@ -320,7 +330,7 @@ function controls(s: State) {
   return prompt(
     title,
     message,
-    hand + btn('wait', icon('clock', 22) + 'Wait', 'wait'),
+    hand + btn('wait', icon('clock', 18) + 'Wait', 'wait'),
     s.clouds.includes(s.turn) ? 'cloud' : 'round',
   )
 }
