@@ -1,28 +1,21 @@
 import { Session } from './session.ts'
 import {
-  ink,
-  white,
-  danger,
-  gold,
-  mint,
-  violet,
-  disc,
   each,
+  sprite,
   group,
-  mark,
   scale,
   xy,
-  ticks,
-  line,
+  mark,
   radial,
   target,
   svg,
-  icon,
-  btn,
+  piece,
   stats,
   stat,
   prompt,
-  piece,
+  btn,
+  icon,
+  picture,
 } from './art.ts'
 import {
   C,
@@ -54,8 +47,8 @@ const guide = [
   'Convert every light and shade pair in the store into 1 point each in light or 2 each in shade.',
 ]
 const instructions = `<p><b>Collect light and shade, then step off at Deliver to score.</b> Each turn you can board a rider at the sun, step one off to collect its stock and take its action, or wait.</p>
-<p>Riders move clockwise. The sun moves the opposite way. Growth happens after the sun moves, so the small pips inside the rim show what each position will actually grow this turn. Lit positions grow one ${piece(1)} light good and shaded ones grow one ${piece(3, 14)} shade good, or two in overlapping shadows. Each holds three goods at most.</p>
-<p>Clouds stop growth. At Noon, the sun burns all goods where it arrives, even on cloudy turns. The red triangle marks its next stop. Goods left in the store score nothing.</p>`
+<p>Riders move clockwise. The sun moves the opposite way. Growth happens after the sun moves, so the small pips inside the rim show what each position will actually grow this turn. Lit positions grow one ${piece(1, 23)} light good and shaded ones grow one ${piece(3, 23)} shade good, or two in overlapping shadows. Each holds three goods at most.</p>
+<p>Clouds stop growth. At Noon, the sun burns all goods where it arrives, even on cloudy turns. The red Noon mark shows its next stop. A faded rider can collect goods but its action is inactive. Goods left in the store score nothing.</p>`
 const R = 243
 let rider = -1,
   boarding = -1,
@@ -83,23 +76,13 @@ const game = new Session({
   },
   tiers: (s) => targetsFor(s.flags),
 })
-const base =
-  disc(279, '#ffda82', ink, 3) +
-  disc(269, 'none', ink, 1.5) +
-  disc(207, '#fff3ce', ink, 2.5) +
-  disc(197, 'none', '#cfb87d', 1.3) +
-  [C.R_IN, C.R_OUT]
-    .map((r) => disc(R * r, 'none', '#baaa7e', 1.6, 0, 0, 'stroke-dasharray="5 6"'))
-    .join('') +
-  each(6, (i) => line(radial(i * 30, 197), radial(i * 30 + 180, 197), '#eadab2', 1.1)) +
-  ticks(120, 264, 7, 13) +
-  each(12, (i) => group(radial(30 * i + 15, 237), disc(4.5, white, ink, 1.5)))
+const base = sprite('board-plaza', 640)
 function cones(s: State, sun: number) {
   return s.sites
     .map((v, i) => {
       if (!v) return ''
       const [a, b] = cone(sun, i, v)
-      return `<path d="M${xy(radial(sun * 30, R))}L${xy(scale(a, R))}A${R} ${R} 0 0 1 ${xy(scale(b, R))}Z" fill="#504783" fill-opacity=".40" stroke="#51486b" stroke-width="1.2"/>`
+      return `<path d="M${xy(radial(sun * 30, R))}L${xy(scale(a, R))}A${R} ${R} 0 0 1 ${xy(scale(b, R))}Z" fill="#40426d" fill-opacity=".53"/>`
     })
     .join('')
 }
@@ -107,12 +90,26 @@ function cones(s: State, sun: number) {
 // per shade good, drawn just inside the rim.
 function growthPips(g: { light: number; shade: number } | undefined, i: number) {
   if (!g || g.light + g.shade === 0) return ''
-  const kinds = [...Array<string>(g.light).fill(gold), ...Array<string>(g.shade).fill(violet)]
-  return (
-    `<g transform="rotate(${i * 30}) translate(0 56)">` +
-    kinds.map((c, j) => disc(6, c, ink, 1.4, (j - (kinds.length - 1) / 2) * 13, 0)).join('') +
-    `<path d="M${-(kinds.length * 6.5) - 11} -4v8m-4-4h8" stroke="${ink}" stroke-width="1.8"/>` +
-    '<title>Grows this turn</title></g>'
+  const count = g.light + g.shade
+  // Run each forecast along the rim so the pips never cover a stock tray.
+  const angle = i * 30
+  const tangent = angle + (angle > 90 && angle <= 270 ? 180 : 0)
+  const inward = radial(angle + 180, 55)
+  const along = (x: number) => radial(tangent + 90, x)
+  return group(
+    inward,
+    group(along(-count * 9), sprite('plus', 17)) +
+      each(count, (j) =>
+        group(
+          along((j - (count - 2) / 2) * 19),
+          sprite(j < g.light ? 'pip-growth-light' : 'pip-growth-shade', 21),
+        ),
+      ) +
+      '<title>Growth · ' +
+      g.light +
+      ' light, ' +
+      g.shade +
+      ' shade</title>',
   )
 }
 function render(event?: Event, peek?: State) {
@@ -136,12 +133,9 @@ function render(event?: Event, peek?: State) {
       const r = v ? radius(v) * R : 10
       const selected = from === i
       const body =
-        (enabled ? disc(r + 9, selected ? mint : gold, ink, 2) : '') +
-        (v
-          ? disc(r, mint, ink, 2.5) + disc(r * 0.5, 'none', ink, 1.8) + disc(4, ink)
-          : enabled
-            ? mark('plus', 22)
-            : disc(r, '#deca94', ink, 1.6) + disc(5, ink))
+        (enabled
+          ? sprite(selected ? 'ring-selected' : 'ring-target', Math.max(47, r * 2 + 18))
+          : '') + (v ? sprite(v, r * 2 + 6) : enabled ? sprite('plus', 23) : '')
       return target(p, enabled ? 'site-' + i : '', (v ?? 'Site') + ' ' + (i + 1), body, r)
     })
     .join('')
@@ -154,27 +148,15 @@ function render(event?: Event, peek?: State) {
     const occupants = s.riders.flatMap((p, j) => (p === i ? [j] : []))
     const occupied = occupants.length > 0
     const word = words[i % 4]!
+    const angle = i * 30
     const body =
-      (sun ? disc(46, gold, ink, 2.5) + ticks(24, 53, 5, 5, 1) : '') +
-      (selected || occupied ? disc(44, mint, ink, 2.5) : '') +
-      disc(38, shaded ? '#42375f' : sun ? gold : white, ink, 2.5) +
-      `<g color="${shaded ? white : ink}">${mark(word, 28, 0, -9)}</g>` +
-      each(3, (j) =>
-        disc(
-          6.7,
-          j < g.light ? gold : j < g.shade + g.light ? violet : shaded ? '#766999' : '#efe6cd',
-          shaded ? white : ink,
-          1.5,
-          (j - 1) * 17,
-          16,
-        ),
+      (selected || occupied || sun ? sprite(selected ? 'ring-selected' : 'ring-target', 90) : '') +
+      mark(word, 72, 0, -5, shaded ? '-shade' : sun ? '-active' : '') +
+      sprite('tray', 69, 0, 26, 26) +
+      each(C.STOCK_CAP, (j) =>
+        j < g.light + g.shade ? sprite(j < g.light ? 'sun' : 'moon', 20, (j - 1) * 18, 26) : '',
       ) +
-      (noon
-        ? `<path transform="rotate(${i * 30})" d="M-12 -69H12L0 -51Z" stroke="${ink}" stroke-width="2.2" fill="${danger}"/>`
-        : '') +
-      (sun
-        ? `<g transform="rotate(${i * 30}) translate(-44 -60) rotate(180)" color="${ink}">${mark('right', 26)}</g>`
-        : '') +
+      (noon ? group(radial(angle + (occupied ? 46 : 0), 54), sprite('noon', 34)) : '') +
       growthPips(ahead[i], i)
     const enabled = active && !stage && boarding === -1
     const position = target(
@@ -200,9 +182,10 @@ function render(event?: Event, peek?: State) {
         radial(ang, 294),
         active && !stage && boarding === -1 ? 'off-' + i : '',
         'Step off rider ' + (i + 1) + (works ? '' : ', ' + words[p % 4] + ' does nothing here now'),
-        disc(22, works ? mint : '#d3dcd7', ink, 2.5, 0, 0, works ? '' : 'stroke-dasharray="4 3"') +
-          `<g opacity="${works ? 1 : 0.45}">${mark('rider', 28)}</g>` +
-          `<g transform="rotate(${ang}) translate(34 0)" color="${ink}">${mark('right', 22)}</g>`,
+        sprite('rider-' + (i + 1) + (rider === i ? '-selected' : works ? '' : '-inactive'), 49) +
+          (others.at(-1) === i
+            ? `<g transform="rotate(${ang})">${sprite('arrow-rider-cw', 30, 36)}</g>`
+            : ''),
         22,
       )
     })
@@ -214,19 +197,21 @@ function render(event?: Event, peek?: State) {
         (c) => `<span class="cloud ${c < s.turn ? 'past' : c === s.turn ? 'now' : ''}">${c}</span>`,
       )
       .join('') +
-    '<span class="divider"></span><span class="row"><svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 1h14L8 13Z" fill="' +
-    danger +
-    '" stroke="' +
-    ink +
-    '" stroke-width="1.6"/></svg>Noon</span>'
+    '<span class="row">' +
+    picture('noon', 23) +
+    'Noon</span>'
+  const orbit = s.sun * 30
+  const ridersAtSun = s.riders.filter((p) => p === s.sun).length
+  const sunOffset = ridersAtSun ? -5 - 4.5 * ridersAtSun : 0
+  const sunlight = `<g id="orbit"><g transform="rotate(${orbit + sunOffset})">${sprite('sun', 56, 0, -292)}${sprite('arrow-sun-ccw', 34, -42, -289)}</g></g>`
   const pairs = Math.min(s.store.light, s.store.shade)
   const details =
     stats(
-      stat('Turn', Math.min(s.turn, turns(s)), turns(s), 'round'),
-      stat('Score', score(s), game.target, 'Draw'),
-      stat('Riders', s.riders.filter((v) => v === null).length, 3, 'rider'),
+      stat('Turn', Math.min(s.turn, turns(s)), turns(s)),
+      stat('Score', score(s), game.target),
+      stat('Riders', s.riders.filter((v) => v === null).length, 3),
     ) +
-    `<div class="store"><span class="label">Store</span><span class="resource">${piece(1, 18)} ${s.store.light}</span><span class="resource">${piece(3, 18)} ${s.store.shade}</span><span class="sets">${pairs} ${pairs === 1 ? 'pair' : 'pairs'}</span></div>`
+    `<div class="store"><span class="label">Store</span><span class="resource">${piece(1, 30)} ${s.store.light}</span><span class="resource">${piece(3, 30)} ${s.store.shade}</span><span class="sets">${pairs} ${pairs === 1 ? 'pair' : 'pairs'}</span></div>`
   game.display(
     svg(
       base +
@@ -235,6 +220,7 @@ function render(event?: Event, peek?: State) {
         '</g>' +
         objects +
         ring +
+        sunlight +
         '<g id="markers">' +
         markers +
         '</g>',
@@ -284,7 +270,7 @@ function controls(s: State) {
           s.inventory[k]
             ? btn(
                 k,
-                (k === 'post' ? 'Post' : 'Wall') + ' × ' + s.inventory[k],
+                picture(k, 21) + (k === 'post' ? 'Post' : 'Wall') + ' ×' + s.inventory[k],
                 k === kind ? 'primary' : '',
               )
             : '',
@@ -315,7 +301,7 @@ function controls(s: State) {
   const hand = s.riders
     .map((p, i) =>
       p === null
-        ? `<button data-key="board-${i}" aria-label="Board rider ${i + 1}" class="rider">${icon('rider', 24)}</button>`
+        ? `<button data-key="board-${i}" aria-label="Board rider ${i + 1}" class="rider">${picture('rider-' + (i + 1), 49)}</button>`
         : '',
     )
     .join('')
@@ -329,13 +315,13 @@ function controls(s: State) {
   const message = !s.riders.includes(null)
     ? 'Tap a rider on the rim to collect goods.'
     : s.riders.every((v) => v === null)
-      ? 'Tap a rider below to board at the sun and travel clockwise.'
-      : 'Tap a rider below to board or one on the rim to step off.'
+      ? 'Tap a rider to board at the sun and travel clockwise.'
+      : 'Tap below to board or tap a rider on the rim to step off.'
   return prompt(
     title,
     message,
-    hand + btn('wait', icon('clock', 18) + 'Wait', 'wait'),
-    s.clouds.includes(s.turn) ? 'cloud' : 'rider',
+    hand + btn('wait', icon('clock', 22) + 'Wait', 'wait'),
+    s.clouds.includes(s.turn) ? 'cloud' : 'round',
   )
 }
 function eventTitle(e: Event) {
@@ -386,6 +372,9 @@ async function act(action: Action) {
           easing: 'ease-out',
         })
     if (e.type === 'sun') {
+      document
+        .querySelector('#orbit')
+        ?.animate([{ transform: 'rotate(30deg)' }, { transform: 'rotate(0deg)' }], { duration })
       const layer = document.querySelector('#cones')!
       const start = performance.now()
       function sweep(t: number) {

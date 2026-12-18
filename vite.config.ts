@@ -8,9 +8,9 @@ export default defineConfig({
       name: 'Shadows',
       shortName: 'Shadows',
       cachePrefix: 'kukulcan',
-      theme: '#f8f6ee',
-      background: '#f8f6ee',
-      bar: '#f8f6ee',
+      theme: '#123e42',
+      background: '#eedebc',
+      bar: '#123e42',
     }),
   ],
 })

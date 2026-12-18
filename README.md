@@ -1,8 +1,12 @@
 # Shadows
 
+[<img src="public/icon-192.png" width="96" height="96" alt="Play Shadows">](https://hamorjoshua.github.io/KUKULCAN/)
+
 Board riders at the sun and build shadows. Step off the rim to collect goods and deliver matched pairs. Tap a rider below the board to begin.
 
 **KUKULCAN** is a standalone, installable game for one player. It uses TypeScript, Vite and SVG. It has no backend or runtime libraries. The fonts are bundled with their licenses.
+
+On the limestone plaza, growth pips predict the light or shade goods that will arrive after the sun moves. A weathered rider can collect goods but cannot use its station action.
 
 ## Play locally
 
@@ -32,3 +36,7 @@ Deploy the contents of `dist/` to a static HTTPS directory with its own URL. A l
 - `node scripts/solve.ts` prints a sample winning replay.
 
 The rules live in `src/engine/`, the board and controls in `src/ui/`, and the offline and update code in `src/frame/`. See [engine notes](ENGINE.md) for scoring, calibration, setup choices and experiments.
+
+## Artwork
+
+The board uses a 640 × 640 SVG coordinate system. The illustration in `public/art/` is 1280 × 1280. Keep movable pieces and touch targets aligned with the coordinates in the engine. The WebP sprites have matching PNG fallbacks. App icons, maskable artwork and Apple launch screens are in `public/`. The production service worker caches them alongside the game.
