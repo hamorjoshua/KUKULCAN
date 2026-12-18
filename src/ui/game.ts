@@ -33,6 +33,8 @@ import {
   positionAction,
   turns,
   nextNoon,
+  growthAhead,
+  actionWorks,
   score,
   legalActions,
   simulateAction,
@@ -52,7 +54,7 @@ const guide = [
   'Convert every light and shade pair in the store into 1 point each in light or 2 each in shade.',
 ]
 const instructions = `<p><b>Collect light and shade, then step off at Deliver to score.</b> Each turn you can board a rider at the sun, step one off to collect its stock and take its action, or wait.</p>
-<p>Riders move clockwise. The sun moves the opposite way. Lit positions grow one ${piece(1)} light good and shaded ones grow one ${piece(3, 14)} shade good, or two in overlapping shadows. Each holds three goods at most.</p>
+<p>Riders move clockwise. The sun moves the opposite way. Growth happens after the sun moves, so the small pips inside the rim show what each position will actually grow this turn. Lit positions grow one ${piece(1)} light good and shaded ones grow one ${piece(3, 14)} shade good, or two in overlapping shadows. Each holds three goods at most.</p>
 <p>Clouds stop growth. At Noon, the sun burns all goods where it arrives, even on cloudy turns. The red triangle marks its next stop. Goods left in the store score nothing.</p>`
 const R = 243
 let rider = -1,
@@ -101,10 +103,24 @@ function cones(s: State, sun: number) {
     })
     .join('')
 }
+// What a position grows this turn: a gold pip per light good, a violet pip
+// per shade good, drawn just inside the rim.
+function growthPips(g: { light: number; shade: number } | undefined, i: number) {
+  if (!g || g.light + g.shade === 0) return ''
+  const kinds = [...Array<string>(g.light).fill(gold), ...Array<string>(g.shade).fill(violet)]
+  return (
+    `<g transform="rotate(${i * 30}) translate(0 56)">` +
+    kinds.map((c, j) => disc(6, c, ink, 1.4, (j - (kinds.length - 1) / 2) * 13, 0)).join('') +
+    `<path d="M${-(kinds.length * 6.5) - 11} -4v8m-4-4h8" stroke="${ink}" stroke-width="1.8"/>` +
+    '<title>Grows this turn</title></g>'
+  )
+}
 function render(event?: Event, peek?: State) {
   const s = event?.state ?? peek ?? stage ?? game.state
   const shade = shadeCounts(s)
   const active = !event && !peek && !isTerminal(s)
+  // Growth this turn uses the shadows after the sun moves, not the ones drawn.
+  const ahead = !event && !peek && !isTerminal(s) ? growthAhead(s) : []
   const objects = s.sites
     .map((v, i) => {
       const p = scale(site(i), R)
@@ -155,7 +171,11 @@ function render(event?: Event, peek?: State) {
       ) +
       (noon
         ? `<path transform="rotate(${i * 30})" d="M-12 -69H12L0 -51Z" stroke="${ink}" stroke-width="2.2" fill="${danger}"/>`
-        : '')
+        : '') +
+      (sun
+        ? `<g transform="rotate(${i * 30}) translate(-44 -60) rotate(180)" color="${ink}">${mark('right', 26)}</g>`
+        : '') +
+      growthPips(ahead[i], i)
     const enabled = active && !stage && boarding === -1
     const position = target(
       radial(i * 30, R),
@@ -175,11 +195,14 @@ function render(event?: Event, peek?: State) {
       if (p === null) return ''
       const others = s.riders.flatMap((pos, j) => (pos === p ? [j] : []))
       const ang = p * 30 + (others.indexOf(i) - (others.length - 1) / 2) * 9
+      const works = actionWorks(s, p)
       return target(
         radial(ang, 294),
         active && !stage && boarding === -1 ? 'off-' + i : '',
-        'Step off rider ' + (i + 1),
-        disc(22, mint, ink, 2.5) + mark('rider', 28),
+        'Step off rider ' + (i + 1) + (works ? '' : ', ' + words[p % 4] + ' does nothing here now'),
+        disc(22, works ? mint : '#d3dcd7', ink, 2.5, 0, 0, works ? '' : 'stroke-dasharray="4 3"') +
+          `<g opacity="${works ? 1 : 0.45}">${mark('rider', 28)}</g>` +
+          `<g transform="rotate(${ang}) translate(34 0)" color="${ink}">${mark('right', 22)}</g>`,
         22,
       )
     })

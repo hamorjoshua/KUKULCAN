@@ -158,6 +158,14 @@ export function positionAction(p: number) {
   return (['build', 'clear', 'harvest', 'deliver'] as const)[p % 4]!
 }
 
+// Build works only in light and Clear only in shade. Harvest and Deliver
+// always act, with a lit and a shaded form.
+export function actionWorks(s: Pick<State, 'sun' | 'sites'>, p: number): boolean {
+  const shaded = shadeCounts(s)[p]! > 0
+  const action = positionAction(p)
+  return action === 'build' ? !shaded : action === 'clear' ? shaded : true
+}
+
 export function turns(s: Pick<State, 'flags'>): number {
   return s.flags.SHORT_GAME ? C.SHORT_TURNS : C.TURNS
 }
@@ -365,6 +373,19 @@ function grow(s: State): Goods[] {
     if (count === 0) return { light: g.light + 1, shade: g.shade }
     return { light: g.light, shade: g.shade + Math.min(count, space, 2) }
   })
+}
+
+// The goods each position will gain this turn if no object is built or
+// cleared: growth uses the shadows after the sun has moved, the position the
+// sun moves onto loses everything at Noon, and a cloud turn grows nothing.
+export function growthAhead(s: State): Goods[] {
+  const moved = { ...s, sun: nextNoon(s) }
+  if (s.clouds.includes(s.turn)) return s.stock.map(empty)
+  return grow(moved).map((g, i) =>
+    i === moved.sun
+      ? empty()
+      : { light: g.light - s.stock[i]!.light, shade: g.shade - s.stock[i]!.shade },
+  )
 }
 
 export function simulateAction(input: State, action: Action): { state: State; events: Event[] } {
