@@ -9,6 +9,8 @@ import {
   shadeCounts,
   simulateAction,
   turns,
+  growthAhead,
+  actionWorks,
 } from '../src/engine/index.ts'
 import type { Action, Effect, State } from '../src/engine/index.ts'
 
@@ -198,5 +200,35 @@ test('seeded playthroughs conserve objects and finish exactly after the third la
     assert.equal(s.sun, 0)
     assert.deepEqual(legalActions(s), [])
     assert.throws(() => simulateAction(s, wait), RangeError)
+  }
+})
+
+test('growthAhead matches the growth a waiting turn actually produces', () => {
+  for (const seed of [1, 7, 99]) {
+    let s = initial(seed)
+    for (let t = 0; t < 12; t++) {
+      const shown = growthAhead(s)
+      const { state, events } = simulateAction(s, { type: 'wait' })
+      const grown = events.find((e) => e.type === 'growth')?.state.stock ?? s.stock
+      shown.forEach((g, i) => {
+        const real =
+          i === state.sun
+            ? { light: 0, shade: 0 }
+            : { light: grown[i]!.light - s.stock[i]!.light, shade: grown[i]!.shade - s.stock[i]!.shade }
+        assert.deepEqual(g, real, `seed ${seed} turn ${s.turn} position ${i}`)
+      })
+      s = state
+    }
+  }
+})
+
+test('Build needs light and Clear needs shade', () => {
+  const s = initial(1)
+  const shade = shadeCounts(s)
+  for (let p = 0; p < 12; p++) {
+    const works = actionWorks(s, p)
+    if (p % 4 === 0) assert.equal(works, shade[p] === 0)
+    else if (p % 4 === 1) assert.equal(works, shade[p]! > 0)
+    else assert.equal(works, true)
   }
 })
