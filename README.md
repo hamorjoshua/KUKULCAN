@@ -2,7 +2,7 @@
 
 [<img src="public/icon-192.png" width="96" height="96" alt="Play Shadows">](https://hamorjoshua.github.io/KUKULCAN/)
 
-Board riders at the sun and build shadows. Step off the rim to collect goods and deliver matched pairs. Tap a rider below the board to begin.
+Board riders at the sun and build shadows. Step off the rim to collect goods and deliver matched pairs. Tap a rider to begin.
 
 **KUKULCAN** is a standalone, installable game for one player. It uses TypeScript, Vite and SVG. It has no backend or runtime libraries. The fonts are bundled with their licenses.
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL from Vite. Tap a symbol below the board for a quick action guide, or use the book for the full rules. Settings control the score target, playback speed, previews and experimental rules. The curved arrow undoes a choice or a turn. The circular arrow opens the deal selector. Completed turns save in this browser on this device.
+Open the local URL from Vite. Open the book for the rules and illustrated action guide. Settings control the score target, playback speed, previews and experimental rules. The curved arrow undoes a choice or a turn. The circular arrow opens the deal selector. Completed turns save in this browser on this device.
 
 ## Install and play offline
 
